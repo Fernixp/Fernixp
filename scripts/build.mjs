@@ -5,8 +5,8 @@ const OUT = new URL('../assets/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
 const themes = {
-  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
-  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
+  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
+  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
 };
 const MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -58,14 +58,33 @@ function terminal(t, total) {
   time += 0.3;
   body += `<g opacity="0"><animate attributeName="opacity" to="1" begin="${time}s" dur="0.01s" fill="freeze"/><text x="${X}" y="${y + 10}" fill="${t.pulse}">$</text>
     <rect x="${X + 2 * CH}" y="${y - 5}" width="${CH}" height="18" fill="${t.ink}"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" begin="${time}s" repeatCount="indefinite"/></rect></g>`;
-  const H = y + 38;
+  const M = 18, IW = W - 2 * M, IH = y + 38, H = IH + 2 * M;
+  const g = t.glass;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Terminal: Luis Fernando Patiño Nina, full stack developer en La Paz, Bolivia">
-    <defs>${defs}</defs>
-    <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
-    <path d="M0.5 40.5h${W - 1}" stroke="${t.line}"/>
-    <g fill="${t.line}"><circle cx="24" cy="20.5" r="5.5"/><circle cx="42" cy="20.5" r="5.5"/><circle cx="60" cy="20.5" r="5.5"/></g>
-    <text x="${W / 2}" y="25" text-anchor="middle" font-family="${MONO}" font-size="12" fill="${t.soft}">fernando@la-paz: ~</text>
-    <g font-family="${MONO}" font-size="14" xml:space="preserve">${body}</g>
+    <defs>${defs}
+      <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="${g.shadow}"/></filter>
+      <linearGradient id="rim" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.rim}"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="${g.rim * 0.5}"/></linearGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.sheen}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="win"><rect x="${M}" y="${M}" width="${IW}" height="${IH}" rx="16"/></clipPath>
+    </defs>
+    <g filter="url(#shadow)"><rect x="${M}" y="${M}" width="${IW}" height="${IH}" rx="16" fill="${t.bg}"/></g>
+    <g clip-path="url(#win)"><g filter="url(#blur)" opacity="${g.orbs}">
+      <circle cx="170" cy="${H * 0.35}" r="120" fill="#34c759"><animate attributeName="cx" values="170;230;170" dur="14s" repeatCount="indefinite"/></circle>
+      <circle cx="${W - 180}" cy="${H * 0.3}" r="130" fill="#0a84ff"><animate attributeName="cy" values="${H * 0.3};${H * 0.55};${H * 0.3}" dur="16s" repeatCount="indefinite"/></circle>
+      <circle cx="${W * 0.55}" cy="${H * 0.85}" r="110" fill="#bf5af2"><animate attributeName="cx" values="${W * 0.55};${W * 0.45};${W * 0.55}" dur="18s" repeatCount="indefinite"/></circle>
+    </g></g>
+    <rect x="${M}" y="${M}" width="${IW}" height="${IH}" rx="16" fill="${g.tint}"/>
+    <g clip-path="url(#win)"><rect x="${M}" y="${M}" width="${IW}" height="${Math.min(120, IH * 0.4)}" fill="url(#sheen)"/></g>
+    <rect x="${M + 0.5}" y="${M + 0.5}" width="${IW - 1}" height="${IH - 1}" rx="15.5" fill="none" stroke="url(#rim)"/>
+    <g transform="translate(${M} ${M})">
+      <path d="M1 40.5h${IW - 2}" stroke="${t.line}"/>
+      <circle cx="22" cy="20.5" r="6" fill="#ff5f57" stroke="rgba(0,0,0,0.12)" stroke-width="0.6"/>
+      <circle cx="42" cy="20.5" r="6" fill="#febc2e" stroke="rgba(0,0,0,0.12)" stroke-width="0.6"/>
+      <circle cx="62" cy="20.5" r="6" fill="#28c840" stroke="rgba(0,0,0,0.12)" stroke-width="0.6"/>
+      <text x="${IW / 2}" y="25" text-anchor="middle" font-family="${MONO}" font-size="12" fill="${t.soft}">fernando@la-paz: ~</text>
+      <g font-family="${MONO}" font-size="14" xml:space="preserve">${body}</g>
+    </g>
   </svg>`;
 }
 
