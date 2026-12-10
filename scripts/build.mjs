@@ -5,8 +5,8 @@ const OUT = new URL('../assets/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
 const themes = {
-  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
-  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
+  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
+  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
 };
 const MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -69,36 +69,98 @@ function terminal(t, total) {
   </svg>`;
 }
 
-function flow(t) {
-  const W = 840, H = 300;
-  const left = [['Web', 70], ['Móvil', 150], ['Dispositivos', 230]];
-  const right = [['Base de datos', 90], ['Notificaciones', 150], ['Reportes', 210]];
-  const cx = W / 2, cy = 150, lx = 150, rx = W - 150;
-  const node = (x, y, label) => `<g><rect x="${x - 66}" y="${y - 19}" width="132" height="38" rx="10" fill="${t.node}" stroke="${t.line}"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-family="${SANS}" font-size="13" fill="${t.dim}">${label}</text></g>`;
-  const curve = (x1, y1, x2, y2) => `M${x1} ${y1} C${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
-  let paths = '', dots = '';
-  const all = [
-    ...left.map(([, y], i) => ({ d: curve(lx + 66, y, cx - 54, cy), delay: i * 0.7 })),
-    ...right.map(([, y], i) => ({ d: curve(cx + 54, cy, rx - 66, y), delay: 1.1 + i * 0.7 })),
-  ];
-  all.forEach(({ d, delay }, i) => {
-    paths += `<path id="p${i}" d="${d}" fill="none" stroke="${t.line}" stroke-width="1.5"/>`;
-    dots += `<circle r="3.5" fill="${t.ink}" opacity="0"><animateMotion dur="2.4s" begin="${delay}s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1"><mpath href="#p${i}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="2.4s" begin="${delay}s" repeatCount="indefinite"/></circle>`;
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DIAS_LARGOS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+const dayOf = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
+const shortDate = (date) => `${Number(date.slice(8))} ${MES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+const tip = (d) => `${shortDate(d.date)} · ${d.count ? `${d.count} contribuci${d.count === 1 ? 'ón' : 'ones'}` : 'sin contribuciones'}`;
+
+function streaks(days) {
+  let longest = 0, run = 0;
+  for (const d of days) { run = d.count ? run + 1 : 0; longest = Math.max(longest, run); }
+  let current = 0, i = days.length - 1;
+  if (!days[i].count) i--;
+  while (i >= 0 && days[i].count) { current++; i--; }
+  return { current, longest };
+}
+
+function ring(t, days) {
+  const W = 840, H = 400, cx = W / 2, cy = 204, R0 = 96, TH = 9.5;
+  const f = (n) => n.toFixed(2);
+  const lead = dayOf(days[0].date);
+  const weeks = Math.ceil((days.length + lead) / 7);
+  const step = (Math.PI * 2) / weeks, gap = step * 0.14;
+  const at = (r, a) => `${f(cx + r * Math.cos(a))} ${f(cy + r * Math.sin(a))}`;
+  const cell = (r0, r1, a0, a1) => `M${at(r1, a0)}A${r1} ${r1} 0 0 1 ${at(r1, a1)}L${at(r0, a1)}A${r0} ${r0} 0 0 0 ${at(r0, a0)}Z`;
+  const groups = Array.from({ length: weeks }, () => []);
+  days.forEach((d, i) => {
+    const slot = i + lead, w = Math.floor(slot / 7), row = slot % 7;
+    const a0 = -Math.PI / 2 + w * step + gap / 2, a1 = a0 + step - gap;
+    const r0 = R0 + row * TH, r1 = r0 + TH - 1.6;
+    groups[w].push(`<path d="${cell(r0, r1, a0, a1)}" fill="${d.count ? t.levels[Math.max(d.level, 1)] : t.empty}"><title>${tip(d)}</title></path>`);
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama animado: web, móvil y dispositivos envían datos a una API, que los guarda y genera notificaciones y reportes">
+  const rOut = R0 + 7 * TH;
+  let months = '', last = -1;
+  days.forEach((d, i) => {
+    const m = Number(d.date.slice(5, 7)) - 1;
+    if (m === last) return;
+    last = m;
+    if (i < 7 || i > days.length - 10) return;
+    const a = -Math.PI / 2 + Math.floor((i + lead) / 7) * step + step / 2;
+    months += `<text x="${f(cx + (rOut + 16) * Math.cos(a))}" y="${f(cy + (rOut + 16) * Math.sin(a) + 4)}" text-anchor="middle" font-family="${MONO}" font-size="10.5" fill="${t.soft}">${MES[m]}</text>`;
+  });
+  const { current, longest } = streaks(days);
+  const perMonth = {};
+  for (const d of days) perMonth[d.date.slice(0, 7)] = (perMonth[d.date.slice(0, 7)] || 0) + d.count;
+  const [bestMonth, bestMonthTotal] = Object.entries(perMonth).sort((a, b) => b[1] - a[1])[0];
+  const steady = Math.round((days.filter((d) => d.count).length / days.length) * 100);
+  const sums = Array(7).fill(0), counts = Array(7).fill(0);
+  for (const d of days) { const k = dayOf(d.date); sums[k] += d.count; counts[k]++; }
+  const avg = sums.map((s, k) => s / counts[k]);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const top = avg.indexOf(Math.max(...avg));
+  const bars = order.map((k, n) => {
+    const y = 132 + n * 24, w = 120 * (avg[k] / avg[top]);
+    return `<text x="626" y="${y + 4}" font-family="${MONO}" font-size="11" fill="${k === top ? t.ink : t.soft}">${DIAS[k]}</text>
+      <rect x="664" y="${y - 5}" width="120" height="10" rx="3" fill="${t.empty}"/>
+      <rect class="bar" x="664" y="${y - 5}" width="${f(w)}" height="10" rx="3" fill="${k === top ? t.levels[4] : t.levels[2]}" style="animation-delay:${(1.2 + n * 0.08).toFixed(2)}s"><title>${DIAS_LARGOS[k]}: ${avg[k].toFixed(1)} contribuciones en promedio</title></rect>`;
+  }).join('');
+  const stat = (y, label, value, note) => `<text x="56" y="${y}" font-family="${MONO}" font-size="11" fill="${t.soft}">${label}</text>
+    <text x="56" y="${y + 26}" font-family="${SANS}" font-size="22" font-weight="600" fill="${t.ink}">${value}</text>
+    <text x="56" y="${y + 44}" font-family="${MONO}" font-size="11" fill="${t.dim}">${note}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="El último año en círculo: racha actual de ${current} días, racha más larga de ${longest} días, mejor mes ${MES[Number(bestMonth.slice(5)) - 1]}, día más fuerte ${DIAS_LARGOS[top]}">
+    <style>
+      .w { opacity: 0; animation: in .45s ease-out forwards; }
+      .spin { transform-origin: ${cx}px ${cy}px; animation: spin 2.6s cubic-bezier(.16,1,.3,1) both; }
+      .bar { transform-box: fill-box; transform-origin: left; transform: scaleX(0); animation: grow .8s cubic-bezier(.16,1,.3,1) forwards; }
+      .late { opacity: 0; animation: in .6s ease-out 1s forwards; }
+      @keyframes in { to { opacity: 1; } }
+      @keyframes spin { from { transform: rotate(-60deg); } }
+      @keyframes grow { to { transform: scaleX(1); } }
+      @media (prefers-reduced-motion: reduce) { .w, .spin, .bar, .late { animation: none; opacity: 1; transform: none; } }
+    </style>
     <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
-    ${paths}${dots}
-    ${left.map(([l, y]) => node(lx, y, l)).join('')}${right.map(([l, y]) => node(rx, y, l)).join('')}
-    <circle cx="${cx}" cy="${cy}" r="54" fill="${t.glow}" opacity="0.5"><animate attributeName="r" values="46;58;46" dur="3s" repeatCount="indefinite"/></circle>
-    <rect x="${cx - 54}" y="${cy - 26}" width="108" height="52" rx="14" fill="${t.core}"/>
-    <text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="${MONO}" font-size="15" font-weight="600" fill="${t.coreInk}">API</text>
+    <text x="28" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">ciclo · el último año en círculo</text>
+    <g class="spin">${groups.map((g, w) => `<g class="w" style="animation-delay:${(w * 0.022).toFixed(3)}s">${g.join('')}</g>`).join('')}</g>
+    <g class="late">${months}
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="${SANS}" font-size="46" font-weight="600" letter-spacing="-1.5" fill="${t.ink}">${current}</text>
+      <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.dim}">días seguidos</text>
+      <text x="${cx}" y="${cy + 38}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.soft}">racha actual</text>
+      ${stat(118, 'racha más larga', `${longest} días`, 'sin cortar')}
+      ${stat(196, 'mejor mes', `${MES[Number(bestMonth.slice(5)) - 1]} ${bestMonth.slice(0, 4)}`, `${bestMonthTotal} contribuciones`)}
+      ${stat(274, 'constancia', `${steady}%`, 'de los días con código')}
+      <text x="626" y="104" font-family="${MONO}" font-size="11" fill="${t.soft}">ritmo semanal</text>
+      ${bars}
+      <text x="626" y="${132 + 7 * 24 + 6}" font-family="${MONO}" font-size="11" fill="${t.dim}">los ${DIAS_LARGOS[top]} van más fuerte</text>
+    </g>
   </svg>`;
 }
 
 function pulse(t, days) {
   const W = 840, H = 280, X0 = 28, X1 = W - 28, BASE = 196, AMP = 104, DRAW = 5, START = 0.3;
   const f = (n) => n.toFixed(1);
-  const mes = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const mes = MES;
   const max = Math.max(...days.map((d) => d.count), 1);
   const step = (X1 - X0) / days.length;
   const height = (c) => AMP * (0.06 + 0.94 * (c / max) ** 0.75);
@@ -142,6 +204,7 @@ function pulse(t, days) {
     <g opacity="0"><animate attributeName="opacity" to="1" begin="${bestAt + 0.1}s" dur="0.3s" fill="freeze"/>
       <circle cx="${f(bx)}" cy="${f(by)}" r="3.5" fill="${t.levels[4]}"/>
       <text x="${f(bx)}" y="${f(by - 10)}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.ink}">${bestLabel}</text></g>
+    <g fill="transparent">${days.map((d, i) => `<rect x="${f(X0 + i * step)}" y="70" width="${f(step)}" height="${BASE - 40}"><title>${tip(d)}</title></rect>`).join('')}</g>
     ${months}
     <text x="${W - 158}" y="${H - 21}" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">menos</text>${legend}
     <text x="${W - 70}" y="${H - 21}" font-family="${MONO}" font-size="11" fill="${t.soft}">más</text>
@@ -152,7 +215,7 @@ const days = await contributions();
 const total = days.reduce((a, d) => a + d.count, 0);
 for (const [name, t] of Object.entries(themes)) {
   save(`terminal-${name}.svg`, terminal(t, total));
-  save(`flujo-${name}.svg`, flow(t));
+  save(`ciclo-${name}.svg`, ring(t, days));
   save(`pulso-${name}.svg`, pulse(t, days));
 }
 console.log(`Listo: ${days.length} días, ${total} contribuciones.`);

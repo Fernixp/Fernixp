@@ -4,8 +4,8 @@
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/flujo-dark.svg">
-  <img alt="Diagrama animado: web, móvil y dispositivos envían datos a una API, que los guarda y genera notificaciones y reportes" src="./assets/flujo-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/ciclo-dark.svg">
+  <img alt="El último año de contribuciones en círculo, con rachas, mejor mes y ritmo semanal" src="./assets/ciclo-light.svg" width="100%">
 </picture>
 
 <picture>
