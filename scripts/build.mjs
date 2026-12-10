@@ -50,17 +50,24 @@ const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvet
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const save = (name, svg) => writeFileSync(new URL(name, OUT), svg.replace(/\n\s+/g, '\n'));
 
-async function contributions() {
-  const html = await (await fetch(`https://github.com/users/${USER}/contributions`, { headers: { 'User-Agent': 'profile-readme-build' } })).text();
+const TODAY = new Date().toISOString().slice(0, 10);
+const YEAR = Number(TODAY.slice(0, 4));
+const FIRST_YEAR = 2020, MIN_YEAR_TOTAL = 30;
+const sum = (days) => days.reduce((a, d) => a + d.count, 0);
+
+async function contributions(year) {
+  const html = await (await fetch(`https://github.com/users/${USER}/contributions?from=${year}-01-01&to=${year}-12-31`, { headers: { 'User-Agent': 'profile-readme-build' } })).text();
   const tips = Object.fromEntries([...html.matchAll(/<tool-tip[^>]*for="([^"]+)"[^>]*>([^<]*)<\/tool-tip>/g)].map((m) => [m[1], m[2]]));
   const days = [...html.matchAll(/data-date="([\d-]+)" id="([^"]+)"[^>]*data-level="(\d)"/g)]
     .map(([, date, id, level]) => ({ date, level: Number(level), count: Number((tips[id] || '').match(/^([\d,]+) contribution/)?.[1]?.replace(/,/g, '') || 0) }))
+    .filter((d) => d.date.startsWith(String(year)))
+    .map((d) => ({ ...d, future: d.date > TODAY }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (days.length < 300) throw new Error('No se pudo leer el calendario de contribuciones');
+  if (days.length < 365) throw new Error('No se pudo leer el calendario de contribuciones');
   return days;
 }
 
-function terminal(t, total) {
+function terminal(t, total, year) {
   const W = 840, CH = 8.43, LH = 22, X = 28, Y0 = 78;
   const lines = [
     { cmd: 'whoami' },
@@ -73,7 +80,7 @@ function terminal(t, total) {
     { out: [['infra     ', 'soft'], ['Docker · Linux · Nginx · Git', 'ink']] },
     { gap: true },
     { cmd: 'uptime' },
-    { out: [['en producción desde 2023 · ', 'dim'], [`${total.toLocaleString('en-US')} contribuciones en el último año`, 'ink']] },
+    { out: [['en producción desde 2023 · ', 'dim'], [`${total.toLocaleString('en-US')} contribuciones en ${year}`, 'ink']] },
     { gap: true },
     { cmd: 'fortune' },
     { out: [[fortuneOfToday(), 'dim']] },
@@ -135,7 +142,8 @@ const dayOf = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
 const shortDate = (date) => `${Number(date.slice(8))} ${MES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
 const tip = (d) => `${shortDate(d.date)} · ${d.count ? `${d.count} contribuci${d.count === 1 ? 'ón' : 'ones'}` : 'sin contribuciones'}`;
 
-function streaks(days) {
+function streaks(all) {
+  const days = all.filter((d) => !d.future);
   let longest = 0, run = 0;
   for (const d of days) { run = d.count ? run + 1 : 0; longest = Math.max(longest, run); }
   let current = 0, i = days.length - 1;
@@ -144,7 +152,8 @@ function streaks(days) {
   return { current, longest };
 }
 
-function ring(t, days) {
+function ring(t, days, year, live) {
+  const past = days.filter((d) => !d.future);
   const W = 840, H = 400, cx = W / 2, cy = 204, R0 = 96, TH = 9.5;
   const f = (n) => n.toFixed(2);
   const lead = dayOf(days[0].date);
@@ -157,7 +166,7 @@ function ring(t, days) {
     const slot = i + lead, w = Math.floor(slot / 7), row = slot % 7;
     const a0 = -Math.PI / 2 + w * step + gap / 2, a1 = a0 + step - gap;
     const r0 = R0 + row * TH, r1 = r0 + TH - 1.6;
-    groups[w].push(`<path d="${cell(r0, r1, a0, a1)}" fill="${d.count ? t.levels[Math.max(d.level, 1)] : t.empty}"><title>${tip(d)}</title></path>`);
+    groups[w].push(`<path d="${cell(r0, r1, a0, a1)}" fill="${d.count ? t.levels[Math.max(d.level, 1)] : t.empty}"${d.future ? ' opacity="0.4"' : ''}>${d.future ? '' : `<title>${tip(d)}</title>`}</path>`);
   });
   const rOut = R0 + 7 * TH;
   let months = '', last = -1;
@@ -165,18 +174,18 @@ function ring(t, days) {
     const m = Number(d.date.slice(5, 7)) - 1;
     if (m === last) return;
     last = m;
-    if (i < 7 || i > days.length - 10) return;
     const a = -Math.PI / 2 + Math.floor((i + lead) / 7) * step + step / 2;
     months += `<text x="${f(cx + (rOut + 16) * Math.cos(a))}" y="${f(cy + (rOut + 16) * Math.sin(a) + 4)}" text-anchor="middle" font-family="${MONO}" font-size="10.5" fill="${t.soft}">${MES[m]}</text>`;
   });
   const { current, longest } = streaks(days);
-  const record = process.env.FORCE_RECORD === '1' || (current > 1 && current >= longest);
+  const record = live && (process.env.FORCE_RECORD === '1' || (current > 1 && current >= longest));
+  const total = sum(days);
   const perMonth = {};
   for (const d of days) perMonth[d.date.slice(0, 7)] = (perMonth[d.date.slice(0, 7)] || 0) + d.count;
   const [bestMonth, bestMonthTotal] = Object.entries(perMonth).sort((a, b) => b[1] - a[1])[0];
-  const steady = Math.round((days.filter((d) => d.count).length / days.length) * 100);
+  const steady = Math.round((past.filter((d) => d.count).length / past.length) * 100);
   const sums = Array(7).fill(0), counts = Array(7).fill(0);
-  for (const d of days) { const k = dayOf(d.date); sums[k] += d.count; counts[k]++; }
+  for (const d of past) { const k = dayOf(d.date); sums[k] += d.count; counts[k]++; }
   const avg = sums.map((s, k) => s / counts[k]);
   const order = [1, 2, 3, 4, 5, 6, 0];
   const top = avg.indexOf(Math.max(...avg));
@@ -189,7 +198,7 @@ function ring(t, days) {
   const stat = (y, label, value, note) => `<text x="56" y="${y}" font-family="${MONO}" font-size="11" fill="${t.soft}">${label}</text>
     <text x="56" y="${y + 26}" font-family="${SANS}" font-size="22" font-weight="600" fill="${t.ink}">${value}</text>
     <text x="56" y="${y + 44}" font-family="${MONO}" font-size="11" fill="${t.dim}">${note}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="El último año en círculo: racha actual de ${current} días, racha más larga de ${longest} días, mejor mes ${MES[Number(bestMonth.slice(5)) - 1]}, día más fuerte ${DIAS_LARGOS[top]}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${year} en círculo: ${live ? `racha actual de ${current} días` : `${total} contribuciones`}, racha más larga de ${longest} días, mejor mes ${MES[Number(bestMonth.slice(5)) - 1]}, día más fuerte ${DIAS_LARGOS[top]}">
     <style>
       .w { opacity: 0; animation: in .45s ease-out forwards; }
       .spin { transform-origin: ${cx}px ${cy}px; animation: spin 2.6s cubic-bezier(.16,1,.3,1) both; }
@@ -201,14 +210,14 @@ function ring(t, days) {
       @media (prefers-reduced-motion: reduce) { .w, .spin, .bar, .late { animation: none; opacity: 1; transform: none; } }
     </style>
     <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
-    <text x="28" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">ciclo · el último año en círculo</text>
+    <text x="28" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">ciclo · ${year} en círculo</text>
     <g class="spin">${groups.map((g, w) => `<g class="w" style="animation-delay:${(w * 0.022).toFixed(3)}s">${g.join('')}</g>`).join('')}</g>
     <g class="late">${months}
       ${record ? `<circle cx="${cx}" cy="${cy}" r="62" fill="${t.levels[4]}" opacity="0.14"><animate attributeName="r" values="56;72;56" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.22;0.06;0.22" dur="2.4s" repeatCount="indefinite"/></circle>
       <circle cx="${cx}" cy="${cy}" r="${R0 - 8}" fill="none" stroke="${t.levels[4]}" stroke-width="1.5" stroke-dasharray="3 5" opacity="0.8"><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="24s" repeatCount="indefinite"/></circle>` : ''}
-      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="${SANS}" font-size="46" font-weight="600" letter-spacing="-1.5" fill="${record ? t.levels[4] : t.ink}">${current}</text>
-      <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.dim}">días seguidos</text>
-      <text x="${cx}" y="${cy + 38}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="${record ? 600 : 400}" fill="${record ? t.levels[4] : t.soft}">${record ? '★ nuevo récord' : 'racha actual'}</text>
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="${SANS}" font-size="${live ? 46 : String(total).length > 3 ? 36 : 46}" font-weight="600" letter-spacing="-1.5" fill="${record ? t.levels[4] : t.ink}">${live ? current : total.toLocaleString('en-US')}</text>
+      <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.dim}">${live ? 'días seguidos' : 'contribuciones'}</text>
+      <text x="${cx}" y="${cy + 38}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="${record ? 600 : 400}" fill="${record ? t.levels[4] : t.soft}">${record ? '★ nuevo récord' : live ? 'racha actual' : `en ${year}`}</text>
       ${stat(118, 'racha más larga', `${longest} días`, 'sin cortar')}
       ${stat(196, 'mejor mes', `${MES[Number(bestMonth.slice(5)) - 1]} ${bestMonth.slice(0, 4)}`, `${bestMonthTotal} contribuciones`)}
       ${stat(274, 'constancia', `${steady}%`, 'de los días con código')}
@@ -274,7 +283,7 @@ function dock(t) {
   return { W, parts: { stack: cut(0, a, `Stack: ${STACK.join(', ')}`), linkedin: cut(a, b, 'LinkedIn'), web: cut(b, W, 'Portafolio') } };
 }
 
-function pulse(t, days) {
+function pulse(t, days, year) {
   const W = 840, H = 280, X0 = 28, X1 = W - 28, BASE = 196, AMP = 104, DRAW = 5, START = 0.3;
   const f = (n) => n.toFixed(1);
   const mes = MES;
@@ -284,11 +293,12 @@ function pulse(t, days) {
   const traces = [[], [], [], [], []];
   days.forEach((d, i) => {
     const x = X0 + i * step;
+    if (d.future) return;
     if (!d.count) return traces[0].push(`M${f(x)} ${BASE}H${f(x + step)}`);
     const a = height(d.count);
     traces[Math.max(d.level, 1)].push(`M${f(x)} ${BASE}L${f(x + step * 0.4)} ${f(BASE - a)}L${f(x + step * 0.75)} ${f(BASE + a * 0.1)}L${f(x + step)} ${BASE}`);
   });
-  const total = days.reduce((a, d) => a + d.count, 0);
+  const total = sum(days);
   const active = days.filter((d) => d.count).length;
   const bestIndex = days.findIndex((d) => d.count === max);
   const best = days[bestIndex];
@@ -298,7 +308,7 @@ function pulse(t, days) {
   let months = '', last = -1;
   days.forEach((d, i) => {
     const m = Number(d.date.slice(5, 7)) - 1;
-    if (m !== last && d.date.slice(8) <= '07' && i > 3 && i < days.length - 20) months += `<text x="${f(X0 + i * step)}" y="${BASE + 34}" font-family="${MONO}" font-size="11" fill="${t.soft}">${mes[m]}</text>`;
+    if (m !== last && d.date.slice(8) <= '07') months += `<text x="${f(X0 + i * step)}" y="${BASE + 34}" font-family="${MONO}" font-size="11" fill="${t.soft}">${mes[m]}</text>`;
     last = m;
   });
   let grid = '';
@@ -306,12 +316,12 @@ function pulse(t, days) {
   for (let y = 74; y <= BASE + 18; y += 20) grid += `<path d="M${X0} ${y}H${X1}" stroke="${t.grid}"/>`;
   const stat = (x, label, value) => `<text x="${x}" y="34" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">${label}</text><text x="${x}" y="54" text-anchor="end" font-family="${MONO}" font-size="16" font-weight="600" fill="${t.ink}">${value}</text>`;
   const legend = t.levels.map((c, k) => `<rect x="${W - 150 + k * 15}" y="${H - 31}" width="11" height="11" rx="2.5" fill="${c}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Contribuciones de los últimos 12 meses como un electrocardiograma: ${total} en total, ${active} días activos, mejor día ${bestLabel}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Contribuciones de ${year} como un electrocardiograma: ${total} en total, ${active} días activos, mejor día ${bestLabel}">
     <defs><clipPath id="sweep"><rect x="${X0 - 2}" y="60" height="${BASE}" width="0"><animate attributeName="width" from="0" to="${X1 - X0 + 4}" begin="${START}s" dur="${DRAW}s" fill="freeze"/></rect></clipPath>
     <linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="${t.pulse}" stop-opacity="0"/><stop offset="1" stop-color="${t.pulse}" stop-opacity="0.35"/></linearGradient></defs>
     <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
     <circle cx="34" cy="31" r="4" fill="${t.pulse}"><animate attributeName="opacity" values="1;0.25;1" dur="1.2s" repeatCount="indefinite"/></circle>
-    <text x="46" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">pulso · contribuciones de los últimos 12 meses</text>
+    <text x="46" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">pulso · contribuciones de ${year}</text>
     ${stat(W - 28, 'mejor día', max)}${stat(W - 128, 'días activos', active)}${stat(W - 238, 'total', total.toLocaleString('en-US'))}
     ${grid}
     <g clip-path="url(#sweep)" fill="none" stroke-linejoin="round" stroke-linecap="round">
@@ -321,21 +331,63 @@ function pulse(t, days) {
     <g opacity="0"><animate attributeName="opacity" to="1" begin="${bestAt + 0.1}s" dur="0.3s" fill="freeze"/>
       <circle cx="${f(bx)}" cy="${f(by)}" r="3.5" fill="${t.levels[4]}"/>
       <text x="${f(bx)}" y="${f(by - 10)}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.ink}">${bestLabel}</text></g>
-    <g fill="transparent">${days.map((d, i) => `<rect x="${f(X0 + i * step)}" y="70" width="${f(step)}" height="${BASE - 40}"><title>${tip(d)}</title></rect>`).join('')}</g>
+    <g fill="transparent">${days.map((d, i) => d.future ? '' : `<rect x="${f(X0 + i * step)}" y="70" width="${f(step)}" height="${BASE - 40}"><title>${tip(d)}</title></rect>`).join('')}</g>
     ${months}
     <text x="${W - 158}" y="${H - 21}" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">menos</text>${legend}
     <text x="${W - 70}" y="${H - 21}" font-family="${MONO}" font-size="11" fill="${t.soft}">más</text>
   </svg>`;
 }
 
-const days = await contributions();
-const total = days.reduce((a, d) => a + d.count, 0);
+const picture = (name, alt, width = '100%') => `<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/${name}-dark.svg"><img alt="${alt}" src="./assets/${name}-light.svg" width="${width}" loading="lazy"></picture>`;
+
+function readme(past, widths) {
+  const years = past.map(({ year }) => `<details><summary><b>${year}</b></summary>
+<br>
+
+${picture(`ciclo-${year}`, `Contribuciones de ${year} en círculo`)}
+
+${picture(`pulso-${year}`, `Contribuciones de ${year} dibujadas como un electrocardiograma`)}
+
+</details>`).join('\n\n');
+  return `${picture('terminal', 'Terminal: Luis Fernando Patiño Nina, full stack developer en La Paz, Bolivia, con su stack y contribuciones del año')}
+
+${picture('ciclo', `Contribuciones de ${YEAR} en círculo, con rachas, mejor mes y ritmo semanal`)}
+
+${picture('pulso', `Contribuciones de ${YEAR} dibujadas como un electrocardiograma`)}
+${past.length ? `
+<details><summary>Años anteriores</summary>
+<br>
+
+${years}
+
+</details>
+` : ''}
+<p align="center">${picture('dock-stack', `Stack: ${STACK.join(', ')}`, `${widths.stack}%`)}<a href="${LINKS.linkedin}">${picture('dock-linkedin', 'LinkedIn', `${widths.linkedin}%`)}</a><a href="${LINKS.web}">${picture('dock-web', 'Portafolio', `${widths.web}%`)}</a></p>
+
+<sub>El círculo y el pulso se dibujan con mis contribuciones reales y se actualizan solos cada día.</sub>
+`;
+}
+
+const days = await contributions(YEAR);
+const total = sum(days);
+const past = [];
+for (let year = YEAR - 1; year >= FIRST_YEAR; year--) {
+  const history = await contributions(year);
+  if (sum(history) >= MIN_YEAR_TOTAL) past.push({ year, days: history });
+}
+let widths;
 for (const [name, t] of Object.entries(themes)) {
-  save(`terminal-${name}.svg`, terminal(t, total));
-  save(`ciclo-${name}.svg`, ring(t, days));
-  save(`pulso-${name}.svg`, pulse(t, days));
+  save(`terminal-${name}.svg`, terminal(t, total, YEAR));
+  save(`ciclo-${name}.svg`, ring(t, days, YEAR, true));
+  save(`pulso-${name}.svg`, pulse(t, days, YEAR));
+  for (const { year, days: history } of past) {
+    save(`ciclo-${year}-${name}.svg`, ring(t, history, year, false));
+    save(`pulso-${year}-${name}.svg`, pulse(t, history, year));
+  }
   const d = dock(t);
   for (const [k, part] of Object.entries(d.parts)) save(`dock-${k}-${name}.svg`, part.svg);
-  if (name === 'light') writeFileSync(new URL('dock.json', OUT), JSON.stringify(Object.fromEntries(Object.entries(d.parts).map(([k, part]) => [k, +(part.w / d.W * 100).toFixed(2)]))));
+  widths ??= Object.fromEntries(Object.entries(d.parts).map(([k, part]) => [k, +(part.w / d.W * 100).toFixed(2)]));
 }
-console.log(`Listo: ${days.length} días, ${total} contribuciones.`);
+writeFileSync(new URL('dock.json', OUT), JSON.stringify(widths));
+writeFileSync(new URL('../README.md', import.meta.url), readme(past, widths));
+console.log(`Listo: ${total} contribuciones en ${YEAR}; años anteriores: ${past.map((p) => p.year).join(', ') || 'ninguno'}.`);
