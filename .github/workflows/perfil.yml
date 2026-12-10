@@ -1,4 +1,3 @@
-# Regenera los SVG del perfil cada día con las contribuciones reales.
 name: Actualizar perfil
 on:
   schedule:
