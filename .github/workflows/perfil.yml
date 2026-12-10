@@ -1,5 +1,5 @@
 # Regenera los SVG del perfil cada día con las contribuciones reales.
-name: Actualizar pulso
+name: Actualizar perfil
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -22,5 +22,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets
-          git diff --cached --quiet || git commit -m "chore: :bento: actualiza el pulso de contribuciones"
+          git diff --cached --quiet || git commit -m "chore: :bento: actualiza las gráficas del perfil"
           git push
