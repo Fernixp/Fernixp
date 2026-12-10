@@ -42,8 +42,8 @@ export const LINKS = { linkedin: 'https://www.linkedin.com/in/fernando-nina-inc/
 mkdirSync(OUT, { recursive: true });
 
 const themes = {
-  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', tile: ['#ffffff', '#eef0f3'], tileLine: 'rgba(15,23,42,0.10)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
-  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', tile: ['#262d37', '#1a1f27'], tileLine: 'rgba(255,255,255,0.08)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
+  light: { bg: '#ffffff', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', accent: '#16a34a', tile: ['#ffffff', '#eef0f3'], tileLine: 'rgba(15,23,42,0.10)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
+  dark: { bg: '#0d1117', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', accent: '#3fb950', tile: ['#262d37', '#1a1f27'], tileLine: 'rgba(255,255,255,0.08)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
 };
 const MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -91,7 +91,7 @@ function terminal(t, total, year) {
     if (l.cmd) {
       const n = l.cmd.length, w = n * CH + 2, dur = n * 0.055;
       defs += `<clipPath id="c${i}"><rect x="${X + 2 * CH}" y="${y - 16}" height="22" width="0"><animate attributeName="width" from="0" to="${w}" begin="${time}s" dur="${dur}s" fill="freeze" calcMode="discrete" values="${Array.from({ length: n + 1 }, (_, k) => (k * CH).toFixed(1)).join(';')}"/></rect></clipPath>`;
-      body += `<g opacity="0"><animate attributeName="opacity" to="1" begin="${time - 0.2}s" dur="0.01s" fill="freeze"/><text x="${X}" y="${y}" fill="${t.pulse}">$</text></g>`;
+      body += `<g opacity="0"><animate attributeName="opacity" to="1" begin="${time - 0.2}s" dur="0.01s" fill="freeze"/><text x="${X}" y="${y}" fill="${t.accent}">$</text></g>`;
       body += `<text x="${X + 2 * CH}" y="${y}" fill="${t.ink}" clip-path="url(#c${i})">${esc(l.cmd)}</text>`;
       time += dur + 0.35;
     } else {
@@ -103,7 +103,7 @@ function terminal(t, total, year) {
     y += LH;
   });
   time += 0.3;
-  body += `<g opacity="0"><animate attributeName="opacity" to="1" begin="${time}s" dur="0.01s" fill="freeze"/><text x="${X}" y="${y + 10}" fill="${t.pulse}">$</text>
+  body += `<g opacity="0"><animate attributeName="opacity" to="1" begin="${time}s" dur="0.01s" fill="freeze"/><text x="${X}" y="${y + 10}" fill="${t.accent}">$</text>
     <rect x="${X + 2 * CH}" y="${y - 5}" width="${CH}" height="18" fill="${t.ink}"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" begin="${time}s" repeatCount="indefinite"/></rect></g>`;
   const M = 18, IW = W - 2 * M, IH = y + 38, H = IH + 2 * M;
   const g = t.glass;
@@ -283,58 +283,86 @@ function dock(t) {
   return { W, parts: { stack: cut(0, a, `Stack: ${STACK.join(', ')}`), linkedin: cut(a, b, 'LinkedIn'), web: cut(b, W, 'Portafolio') } };
 }
 
-function pulse(t, days, year) {
-  const W = 840, H = 280, X0 = 28, X1 = W - 28, BASE = 196, AMP = 104, DRAW = 5, START = 0.3;
+async function commitHours() {
+  const headers = { 'User-Agent': 'profile-readme-build', Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) };
+  const hours = Array(24).fill(0);
+  for (let page = 1; page <= 10; page++) {
+    const res = await (await fetch(`https://api.github.com/search/commits?q=author:${USER}&sort=author-date&order=desc&per_page=100&page=${page}`, { headers })).json();
+    if (!res.items) throw new Error(`No se pudieron leer los commits: ${res.message}`);
+    for (const item of res.items) hours[Number(item.commit.author.date.slice(11, 13))]++;
+    if (res.items.length < 100) break;
+  }
+  return hours;
+}
+
+const SHIFTS = [
+  { name: 'madrugada', from: 0, to: 6, mode: 'modo búho' },
+  { name: 'mañana', from: 6, to: 12, mode: 'modo madrugador' },
+  { name: 'tarde', from: 12, to: 18, mode: 'modo diurno' },
+  { name: 'noche', from: 18, to: 24, mode: 'modo nocturno' },
+];
+
+function daynight(t, hours) {
+  const W = 840, H = 320, X0 = 28, X1 = W - 28, TOP = 76, BOT = 226, R = 12;
   const f = (n) => n.toFixed(1);
-  const mes = MES;
-  const max = Math.max(...days.map((d) => d.count), 1);
-  const step = (X1 - X0) / days.length;
-  const height = (c) => AMP * (0.06 + 0.94 * (c / max) ** 0.75);
-  const traces = [[], [], [], [], []];
-  days.forEach((d, i) => {
-    const x = X0 + i * step;
-    if (d.future) return;
-    if (!d.count) return traces[0].push(`M${f(x)} ${BASE}H${f(x + step)}`);
-    const a = height(d.count);
-    traces[Math.max(d.level, 1)].push(`M${f(x)} ${BASE}L${f(x + step * 0.4)} ${f(BASE - a)}L${f(x + step * 0.75)} ${f(BASE + a * 0.1)}L${f(x + step)} ${BASE}`);
-  });
-  const total = sum(days);
-  const active = days.filter((d) => d.count).length;
-  const bestIndex = days.findIndex((d) => d.count === max);
-  const best = days[bestIndex];
-  const bx = X0 + bestIndex * step + step * 0.4, by = BASE - height(max);
-  const bestAt = START + DRAW * (bestIndex / days.length);
-  const bestLabel = `${max} · ${Number(best.date.slice(8))} ${mes[Number(best.date.slice(5, 7)) - 1]}`;
-  let months = '', last = -1;
-  days.forEach((d, i) => {
-    const m = Number(d.date.slice(5, 7)) - 1;
-    if (m !== last && d.date.slice(8) <= '07') months += `<text x="${f(X0 + i * step)}" y="${BASE + 34}" font-family="${MONO}" font-size="11" fill="${t.soft}">${mes[m]}</text>`;
-    last = m;
-  });
-  let grid = '';
-  for (let x = X0; x <= X1; x += 21.2) grid += `<path d="M${f(x)} 74V${BASE + 18}" stroke="${t.grid}"/>`;
-  for (let y = 74; y <= BASE + 18; y += 20) grid += `<path d="M${X0} ${y}H${X1}" stroke="${t.grid}"/>`;
-  const stat = (x, label, value) => `<text x="${x}" y="34" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">${label}</text><text x="${x}" y="54" text-anchor="end" font-family="${MONO}" font-size="16" font-weight="600" fill="${t.ink}">${value}</text>`;
-  const legend = t.levels.map((c, k) => `<rect x="${W - 150 + k * 15}" y="${H - 31}" width="11" height="11" rx="2.5" fill="${c}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Contribuciones de ${year} como un electrocardiograma: ${total} en total, ${active} días activos, mejor día ${bestLabel}">
-    <defs><clipPath id="sweep"><rect x="${X0 - 2}" y="60" height="${BASE}" width="0"><animate attributeName="width" from="0" to="${X1 - X0 + 4}" begin="${START}s" dur="${DRAW}s" fill="freeze"/></rect></clipPath>
-    <linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="${t.pulse}" stop-opacity="0"/><stop offset="1" stop-color="${t.pulse}" stop-opacity="0.35"/></linearGradient></defs>
+  const n = hours.reduce((a, b) => a + b, 0);
+  const max = Math.max(...hours, 1);
+  const peak = hours.indexOf(max);
+  const slot = (X1 - X0) / 24;
+  const x = (h) => X0 + h * slot;
+  const shifts = SHIFTS.map((s) => ({ ...s, total: hours.slice(s.from, s.to).reduce((a, b) => a + b, 0) }));
+  const strong = shifts.reduce((a, b) => (b.total > a.total ? b : a));
+  const pct = (v) => Math.round((v / n) * 100);
+  const night = peak >= 19 || peak < 6;
+  const sky = [[0, '#0b1026'], [4.5, '#1b2556'], [6, '#e98a6b'], [7.5, '#f7c98b'], [9, '#9fd3f2'], [15, '#86c5ee'], [17.5, '#f2a65e'], [19, '#b5577a'], [20.5, '#3a2f6b'], [22, '#121838'], [24, '#0b1026']];
+  const stops = sky.map(([h, c]) => `<stop offset="${(h / 24).toFixed(4)}" stop-color="${c}"/>`).join('');
+  const stars = [[0.4, 0.22], [1.3, 0.55], [2.2, 0.3], [3.1, 0.7], [3.8, 0.4], [4.6, 0.18], [0.9, 0.82], [2.7, 0.12], [20.7, 0.2], [21.6, 0.5], [22.4, 0.16], [23.2, 0.62], [23.7, 0.3], [22.9, 0.85], [21.1, 0.78]]
+    .map(([h, v], i) => `<circle cx="${f(x(h))}" cy="${f(TOP + 10 + v * (BOT - TOP - 60))}" r="${i % 3 ? 0.9 : 1.3}" fill="#fff"><animate attributeName="opacity" values="0.9;0.25;0.9" dur="${(2.4 + (i % 5) * 0.7).toFixed(1)}s" begin="${(i * 0.37).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('');
+  const height = (c) => (c ? 6 + (BOT - TOP - 74) * (c / max) ** 0.7 : 0);
+  const bars = hours.map((c, h) => {
+    const bh = height(c), bx = x(h) + slot * 0.22, bw = slot * 0.56;
+    return `<g><title>${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00 · ${c} commit${c === 1 ? '' : 's'}</title>
+      <rect x="${f(x(h))}" y="${TOP}" width="${f(slot)}" height="${BOT - TOP}" fill="transparent"/>
+      ${c ? `<rect class="bar" x="${f(bx)}" y="${f(BOT - 10 - bh)}" width="${f(bw)}" height="${f(bh)}" rx="2.5" fill="#fff" fill-opacity="${h === peak ? 1 : 0.78}" style="animation-delay:${(0.5 + h * 0.045).toFixed(3)}s"/>` : ''}</g>`;
+  }).join('');
+  const px = x(peak) + slot / 2, py = BOT - 10 - height(max);
+  const icon = night
+    ? `<path d="M${f(px + 3)} ${f(py - 30)}a8 8 0 1 0 7 11a6.2 6.2 0 1 1 -7 -11z" fill="#fff4c2"/>`
+    : `<circle cx="${f(px)}" cy="${f(py - 24)}" r="6" fill="#ffd166"/>`;
+  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => `<text x="${f(x(h))}" y="${BOT + 18}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}" font-family="${MONO}" font-size="10.5" fill="${t.soft}">${String(h).padStart(2, '0')}</text>`).join('');
+  const segs = shifts.map((s) => {
+    const a = x(s.from) + 3, b = x(s.to) - 3, on = s === strong;
+    return `<path d="M${f(a)} ${BOT + 30}V${BOT + 34}H${f(b)}V${BOT + 30}" fill="none" stroke="${on ? t.ink : t.line}" stroke-width="${on ? 1.2 : 1}"/>
+      <text x="${f((a + b) / 2)}" y="${BOT + 52}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="${on ? 600 : 400}" fill="${on ? t.ink : t.soft}">${s.name} · ${pct(s.total)}%</text>`;
+  }).join('');
+  const stat = (sx, label, value) => `<text x="${sx}" y="34" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">${label}</text><text x="${sx}" y="54" text-anchor="end" font-family="${MONO}" font-size="16" font-weight="600" fill="${t.ink}">${value}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="A qué hora programo: hora pico ${peak}:00, ${pct(strong.total)}% de los commits en la ${strong.name}">
+    <style>
+      .bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); animation: rise .9s cubic-bezier(.16,1,.3,1) forwards; }
+      .late { opacity: 0; animation: in .6s ease-out 1.8s forwards; }
+      @keyframes rise { to { transform: scaleY(1); } }
+      @keyframes in { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .bar, .late { animation: none; opacity: 1; transform: none; } }
+    </style>
+    <defs>
+      <linearGradient id="sky" x1="0" x2="1">${stops}</linearGradient>
+      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0.18"/></linearGradient>
+      <clipPath id="band"><rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" rx="${R}"/></clipPath>
+    </defs>
     <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
-    <circle cx="34" cy="31" r="4" fill="${t.pulse}"><animate attributeName="opacity" values="1;0.25;1" dur="1.2s" repeatCount="indefinite"/></circle>
-    <text x="46" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">pulso · contribuciones de ${year}</text>
-    ${stat(W - 28, 'mejor día', max)}${stat(W - 128, 'días activos', active)}${stat(W - 238, 'total', total.toLocaleString('en-US'))}
-    ${grid}
-    <g clip-path="url(#sweep)" fill="none" stroke-linejoin="round" stroke-linecap="round">
-      ${traces.map((d, k) => d.length ? `<path d="${d.join('')}" stroke="${t.levels[k]}" stroke-width="${k === 4 ? 1.8 : 1.4}"/>` : '').join('')}
+    <text x="28" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">día y noche · a qué hora programo</text>
+    <text x="28" y="54" font-family="${MONO}" font-size="11" fill="${t.soft}">${strong.mode}</text>
+    ${stat(W - 28, 'hora pico', `${String(peak).padStart(2, '0')}:00`)}${stat(W - 128, strong.name, `${pct(strong.total)}%`)}${stat(W - 228, 'commits', n.toLocaleString('en-US'))}
+    <g clip-path="url(#band)">
+      <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" fill="url(#sky)"/>
+      <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" fill="url(#haze)"/>
+      ${stars}
+      <path d="M${X0} ${BOT - 10}H${X1}" stroke="#fff" stroke-opacity="0.35"/>
+      ${bars}
     </g>
-    <rect y="66" width="34" height="${BASE - 48}" fill="url(#scan)" opacity="0"><animate attributeName="x" from="${X0 - 34}" to="${X1 - 32}" begin="${START}s" dur="${DRAW}s" fill="freeze"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.02;0.97;1" begin="${START}s" dur="${DRAW}s" fill="freeze"/></rect>
-    <g opacity="0"><animate attributeName="opacity" to="1" begin="${bestAt + 0.1}s" dur="0.3s" fill="freeze"/>
-      <circle cx="${f(bx)}" cy="${f(by)}" r="3.5" fill="${t.levels[4]}"/>
-      <text x="${f(bx)}" y="${f(by - 10)}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.ink}">${bestLabel}</text></g>
-    <g fill="transparent">${days.map((d, i) => d.future ? '' : `<rect x="${f(X0 + i * step)}" y="70" width="${f(step)}" height="${BASE - 40}"><title>${tip(d)}</title></rect>`).join('')}</g>
-    ${months}
-    <text x="${W - 158}" y="${H - 21}" text-anchor="end" font-family="${MONO}" font-size="11" fill="${t.soft}">menos</text>${legend}
-    <text x="${W - 70}" y="${H - 21}" font-family="${MONO}" font-size="11" fill="${t.soft}">más</text>
+    <rect x="${X0 + 0.5}" y="${TOP + 0.5}" width="${X1 - X0 - 1}" height="${BOT - TOP - 1}" rx="${R - 0.5}" fill="none" stroke="${t.line}"/>
+    <g class="late">${icon}<text x="${f(px)}" y="${f(py - (night ? 40 : 36))}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="#fff" stroke="rgba(0,0,0,0.35)" stroke-width="3" paint-order="stroke">${max} · ${String(peak).padStart(2, '0')}:00</text></g>
+    ${ticks}${segs}
   </svg>`;
 }
 
@@ -346,14 +374,12 @@ function readme(past, widths) {
 
 ${picture(`ciclo-${year}`, `Contribuciones de ${year} en círculo`)}
 
-${picture(`pulso-${year}`, `Contribuciones de ${year} dibujadas como un electrocardiograma`)}
-
 </details>`).join('\n\n');
   return `${picture('terminal', 'Terminal: Luis Fernando Patiño Nina, full stack developer en La Paz, Bolivia, con su stack y contribuciones del año')}
 
 ${picture('ciclo', `Contribuciones de ${YEAR} en círculo, con rachas, mejor mes y ritmo semanal`)}
 
-${picture('pulso', `Contribuciones de ${YEAR} dibujadas como un electrocardiograma`)}
+${picture('dianoche', 'A qué hora programo: commits por hora del día sobre un cielo de 24 horas')}
 ${past.length ? `
 <details><summary>Años anteriores</summary>
 <br>
@@ -373,14 +399,18 @@ for (let year = YEAR - 1; year >= FIRST_YEAR; year--) {
   const history = await contributions(year);
   if (sum(history) >= MIN_YEAR_TOTAL) past.push({ year, days: history });
 }
+const HOURS_FILE = new URL('horas.json', OUT);
+const hours = await commitHours().then((h) => (writeFileSync(HOURS_FILE, JSON.stringify(h)), h), (e) => {
+  console.warn(`${e.message}; se usa la última copia.`);
+  return JSON.parse(readFileSync(HOURS_FILE));
+});
 let widths;
 for (const [name, t] of Object.entries(themes)) {
   save(`terminal-${name}.svg`, terminal(t, total, YEAR));
   save(`ciclo-${name}.svg`, ring(t, days, YEAR, true));
-  save(`pulso-${name}.svg`, pulse(t, days, YEAR));
+  save(`dianoche-${name}.svg`, daynight(t, hours));
   for (const { year, days: history } of past) {
     save(`ciclo-${year}-${name}.svg`, ring(t, history, year, false));
-    save(`pulso-${year}-${name}.svg`, pulse(t, history, year));
   }
   const d = dock(t);
   for (const [k, part] of Object.entries(d.parts)) save(`dock-${k}-${name}.svg`, part.svg);

@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ciclo-dark.svg"><img alt="Contribuciones de 2026 en círculo, con rachas, mejor mes y ritmo semanal" src="./assets/ciclo-light.svg" width="100%" loading="lazy"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/pulso-dark.svg"><img alt="Contribuciones de 2026 dibujadas como un electrocardiograma" src="./assets/pulso-light.svg" width="100%" loading="lazy"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dianoche-dark.svg"><img alt="A qué hora programo: commits por hora del día sobre un cielo de 24 horas" src="./assets/dianoche-light.svg" width="100%" loading="lazy"></picture>
 
 <details><summary>Años anteriores</summary>
 <br>
@@ -12,8 +12,6 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ciclo-2025-dark.svg"><img alt="Contribuciones de 2025 en círculo" src="./assets/ciclo-2025-light.svg" width="100%" loading="lazy"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/pulso-2025-dark.svg"><img alt="Contribuciones de 2025 dibujadas como un electrocardiograma" src="./assets/pulso-2025-light.svg" width="100%" loading="lazy"></picture>
-
 </details>
 
 <details><summary><b>2024</b></summary>
@@ -21,16 +19,12 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ciclo-2024-dark.svg"><img alt="Contribuciones de 2024 en círculo" src="./assets/ciclo-2024-light.svg" width="100%" loading="lazy"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/pulso-2024-dark.svg"><img alt="Contribuciones de 2024 dibujadas como un electrocardiograma" src="./assets/pulso-2024-light.svg" width="100%" loading="lazy"></picture>
-
 </details>
 
 <details><summary><b>2023</b></summary>
 <br>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/ciclo-2023-dark.svg"><img alt="Contribuciones de 2023 en círculo" src="./assets/ciclo-2023-light.svg" width="100%" loading="lazy"></picture>
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/pulso-2023-dark.svg"><img alt="Contribuciones de 2023 dibujadas como un electrocardiograma" src="./assets/pulso-2023-light.svg" width="100%" loading="lazy"></picture>
 
 </details>
 
