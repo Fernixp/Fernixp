@@ -1,12 +1,15 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 
 const USER = 'Fernixp';
 const OUT = new URL('../assets/', import.meta.url);
+const ICONS = JSON.parse(readFileSync(new URL('./icons.json', import.meta.url)));
+const STACK = ['Node.js', 'NestJS', 'Laravel', 'PHP', 'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'PostgreSQL', 'Docker', 'Git'];
+export const LINKS = { linkedin: 'https://www.linkedin.com/in/fernando-nina-inc/', web: 'https://fernando-nina.netlify.app' };
 mkdirSync(OUT, { recursive: true });
 
 const themes = {
-  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
-  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
+  light: { bg: '#ffffff', panel: '#f7f7f5', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', grid: 'rgba(15,23,42,0.05)', node: '#ffffff', core: '#0f172a', coreInk: '#ffffff', pulse: '#16a34a', glow: 'rgba(22,163,74,0.18)', tile: ['#ffffff', '#eef0f3'], tileLine: 'rgba(15,23,42,0.10)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
+  dark: { bg: '#0d1117', panel: '#161b22', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.045)', node: '#161b22', core: '#e6edf3', coreInk: '#0d1117', pulse: '#3fb950', glow: 'rgba(63,185,80,0.22)', tile: ['#262d37', '#1a1f27'], tileLine: 'rgba(255,255,255,0.08)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
 };
 const MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -176,6 +179,60 @@ function ring(t, days) {
   </svg>`;
 }
 
+function dock(t) {
+  const M = 16, PAD = 14, T = 46, G = 10, H = 128, BAR_Y = 36, BAR_H = 66, TY = BAR_Y + 10;
+  const lum = (hex) => { const n = parseInt(hex, 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+  const X0 = M + PAD;
+  const stackEnd = X0 + STACK.length * (T + G) - G;
+  const sepX = stackEnd + 12, linkX = stackEnd + 24;
+  const W = linkX + 2 * T + G + PAD + M;
+  const tiles = [];
+  const glyph = (path, color, x) => `<svg x="${x + 11}" y="${TY + 11}" width="24" height="24" viewBox="0 0 24 24"><path d="${path}" fill="${color}"/></svg>`;
+  STACK.forEach((name, i) => {
+    const x = X0 + i * (T + G), ic = ICONS[name];
+    tiles.push({ x, name, bg: 'url(#tile)', stroke: t.tileLine, inner: glyph(ic.path, lum(ic.hex) < 0.2 ? t.ink : `#${ic.hex}`, x) });
+  });
+  tiles.push({ x: linkX, name: 'LinkedIn', bg: '#0A66C2', stroke: 'rgba(0,0,0,0.08)', inner: glyph(ICONS.LinkedIn.path, '#ffffff', linkX) });
+  const wx = linkX + T + G;
+  tiles.push({ x: wx, name: 'Portafolio', bg: t.core, stroke: 'rgba(0,0,0,0.08)', inner: `<text x="${wx + T / 2}" y="${TY + T / 2 + 6}" text-anchor="middle" font-family="${SANS}" font-size="17" font-weight="700" letter-spacing="-0.5" fill="${t.coreInk}">FN</text>` });
+  const g = t.glass, barW = W - 2 * M;
+  const art = `
+    <defs>
+      <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="30"/></filter>
+      <filter id="shadow" x="-5%" y="-30%" width="110%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity="${g.shadow}"/></filter>
+      <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="${g.shadow * 1.4}"/></filter>
+      <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.tile[0]}"/><stop offset="1" stop-color="${t.tile[1]}"/></linearGradient>
+      <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.rim}"/><stop offset="1" stop-color="#fff" stop-opacity="${g.rim * 0.25}"/></linearGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.sheen}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="bar"><rect x="${M}" y="${BAR_Y}" width="${barW}" height="${BAR_H}" rx="22"/></clipPath>
+    </defs>
+    <style>
+      .hop { animation: hop .9s cubic-bezier(.3,0,.3,1) both; }
+      .wave { transform-box: fill-box; transform-origin: 50% 100%; animation: wave 7s ease-in-out infinite; }
+      @keyframes hop { 0% { transform: translateY(0); } 30% { transform: translateY(-16px); } 55% { transform: translateY(0); } 72% { transform: translateY(-5px); } 88%, 100% { transform: translateY(0); } }
+      @keyframes wave { 0%, 12%, 100% { transform: scale(1); } 6% { transform: translateY(-6px) scale(1.22); } }
+      @media (prefers-reduced-motion: reduce) { .hop, .wave { animation: none; } }
+    </style>
+    <g filter="url(#shadow)"><rect x="${M}" y="${BAR_Y}" width="${barW}" height="${BAR_H}" rx="22" fill="${t.bg}"/></g>
+    <g clip-path="url(#bar)">
+      <g filter="url(#blur)" opacity="${g.orbs}">
+        <circle cx="${W * 0.18}" cy="${BAR_Y + 40}" r="70" fill="#34c759"><animate attributeName="cx" values="${W * 0.18};${W * 0.3};${W * 0.18}" dur="15s" repeatCount="indefinite"/></circle>
+        <circle cx="${W * 0.62}" cy="${BAR_Y + 30}" r="80" fill="#0a84ff"><animate attributeName="cx" values="${W * 0.62};${W * 0.5};${W * 0.62}" dur="17s" repeatCount="indefinite"/></circle>
+        <circle cx="${W * 0.9}" cy="${BAR_Y + 50}" r="60" fill="#bf5af2"/>
+      </g>
+      <rect x="${M}" y="${BAR_Y}" width="${barW}" height="${BAR_H}" fill="${g.tint}"/>
+      <rect x="${M}" y="${BAR_Y}" width="${barW}" height="${BAR_H * 0.5}" fill="url(#sheen)"/>
+    </g>
+    <rect x="${M + 0.5}" y="${BAR_Y + 0.5}" width="${barW - 1}" height="${BAR_H - 1}" rx="21.5" fill="none" stroke="url(#rim)"/>
+    <path d="M${sepX} ${BAR_Y + 14}V${BAR_Y + BAR_H - 14}" stroke="${t.line}" stroke-width="1.2"/>
+    ${tiles.map((k, i) => `<g class="hop" style="animation-delay:${(0.2 + i * 0.09).toFixed(2)}s"><g class="wave" style="animation-delay:${(2.2 + i * 0.11).toFixed(2)}s" filter="url(#lift)">
+      <title>${k.name}</title>
+      <rect x="${k.x}" y="${TY}" width="${T}" height="${T}" rx="12" fill="${k.bg}" stroke="${k.stroke}"/>${k.inner}</g></g>`).join('')}`;
+  const cut = (x0, x1, label) => ({ w: x1 - x0, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${(x1 - x0).toFixed(1)}" height="${H}" viewBox="${x0.toFixed(1)} 0 ${(x1 - x0).toFixed(1)} ${H}" role="img" aria-label="${label}">${art}</svg>` });
+  const a = linkX - G / 2, b = linkX + T + G / 2;
+  return { W, parts: { stack: cut(0, a, `Stack: ${STACK.join(', ')}`), linkedin: cut(a, b, 'LinkedIn'), web: cut(b, W, 'Portafolio') } };
+}
+
 function pulse(t, days) {
   const W = 840, H = 280, X0 = 28, X1 = W - 28, BASE = 196, AMP = 104, DRAW = 5, START = 0.3;
   const f = (n) => n.toFixed(1);
@@ -236,5 +293,8 @@ for (const [name, t] of Object.entries(themes)) {
   save(`terminal-${name}.svg`, terminal(t, total));
   save(`ciclo-${name}.svg`, ring(t, days));
   save(`pulso-${name}.svg`, pulse(t, days));
+  const d = dock(t);
+  for (const [k, part] of Object.entries(d.parts)) save(`dock-${k}-${name}.svg`, part.svg);
+  if (name === 'light') writeFileSync(new URL('dock.json', OUT), JSON.stringify(Object.fromEntries(Object.entries(d.parts).map(([k, part]) => [k, +(part.w / d.W * 100).toFixed(2)]))));
 }
 console.log(`Listo: ${days.length} días, ${total} contribuciones.`);
