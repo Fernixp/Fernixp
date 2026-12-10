@@ -37,5 +37,3 @@
 </details>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dock-stack-dark.svg"><img alt="Stack: Node.js, NestJS, Laravel, PHP, React, TypeScript, Next.js, Tailwind CSS, PostgreSQL, Docker, Git" src="./assets/dock-stack-light.svg" width="82.7%" loading="lazy"></picture><a href="https://www.linkedin.com/in/fernando-nina-inc/"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dock-linkedin-dark.svg"><img alt="LinkedIn" src="./assets/dock-linkedin-light.svg" width="7.07%" loading="lazy"></picture></a><a href="https://fernando-nina.netlify.app"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/dock-web-dark.svg"><img alt="Portafolio" src="./assets/dock-web-light.svg" width="10.23%" loading="lazy"></picture></a></p>
-
-<sub>El círculo y el pulso se dibujan con mis contribuciones reales y se actualizan solos cada día.</sub>

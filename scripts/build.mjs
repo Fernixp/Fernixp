@@ -363,8 +363,6 @@ ${years}
 </details>
 ` : ''}
 <p align="center">${picture('dock-stack', `Stack: ${STACK.join(', ')}`, `${widths.stack}%`)}<a href="${LINKS.linkedin}">${picture('dock-linkedin', 'LinkedIn', `${widths.linkedin}%`)}</a><a href="${LINKS.web}">${picture('dock-web', 'Portafolio', `${widths.web}%`)}</a></p>
-
-<sub>El círculo y el pulso se dibujan con mis contribuciones reales y se actualizan solos cada día.</sub>
 `;
 }
 
