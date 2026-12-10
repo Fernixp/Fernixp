@@ -42,8 +42,8 @@ export const LINKS = { linkedin: 'https://www.linkedin.com/in/fernando-nina-inc/
 mkdirSync(OUT, { recursive: true });
 
 const themes = {
-  light: { bg: '#ffffff', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', accent: '#16a34a', tile: ['#ffffff', '#eef0f3'], tileLine: 'rgba(15,23,42,0.10)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
-  dark: { bg: '#0d1117', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', accent: '#3fb950', tile: ['#262d37', '#1a1f27'], tileLine: 'rgba(255,255,255,0.08)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
+  light: { bg: '#ffffff', ink: '#0f172a', dim: '#5b6274', soft: '#8a90a0', line: 'rgba(15,23,42,0.10)', accent: '#16a34a', sky: { night: '#e6eaf1', day: '#fbfcfd', star: '#8a90a0' }, tile: ['#ffffff', '#eef0f3'], tileLine: 'rgba(15,23,42,0.10)', glass: { tint: 'rgba(255,255,255,0.55)', rim: 0.95, sheen: 0.55, orbs: 0.42, shadow: 0.10 }, empty: '#ebedf0', levels: ['rgba(15,23,42,0.18)', '#9be9a8', '#40c463', '#30a14e', '#216e39'] },
+  dark: { bg: '#0d1117', ink: '#e6edf3', dim: '#9aa4b2', soft: '#6e7681', line: 'rgba(255,255,255,0.10)', accent: '#3fb950', sky: { night: '#080b11', day: '#1c232d', star: '#ffffff' }, tile: ['#262d37', '#1a1f27'], tileLine: 'rgba(255,255,255,0.08)', glass: { tint: 'rgba(22,27,34,0.58)', rim: 0.28, sheen: 0.07, orbs: 0.5, shadow: 0.45 }, empty: '#161b22', levels: ['rgba(255,255,255,0.16)', '#0e4429', '#006d32', '#26a641', '#39d353'] },
 };
 const MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace";
 const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -314,21 +314,25 @@ function daynight(t, hours) {
   const strong = shifts.reduce((a, b) => (b.total > a.total ? b : a));
   const pct = (v) => Math.round((v / n) * 100);
   const night = peak >= 19 || peak < 6;
-  const sky = [[0, '#0b1026'], [4.5, '#1b2556'], [6, '#e98a6b'], [7.5, '#f7c98b'], [9, '#9fd3f2'], [15, '#86c5ee'], [17.5, '#f2a65e'], [19, '#b5577a'], [20.5, '#3a2f6b'], [22, '#121838'], [24, '#0b1026']];
+  const { night: N, day: D, star } = t.sky;
+  const sky = [[0, N], [5, N], [8, D], [16.5, D], [19.5, N], [24, N]];
   const stops = sky.map(([h, c]) => `<stop offset="${(h / 24).toFixed(4)}" stop-color="${c}"/>`).join('');
   const stars = [[0.4, 0.22], [1.3, 0.55], [2.2, 0.3], [3.1, 0.7], [3.8, 0.4], [4.6, 0.18], [0.9, 0.82], [2.7, 0.12], [20.7, 0.2], [21.6, 0.5], [22.4, 0.16], [23.2, 0.62], [23.7, 0.3], [22.9, 0.85], [21.1, 0.78]]
-    .map(([h, v], i) => `<circle cx="${f(x(h))}" cy="${f(TOP + 10 + v * (BOT - TOP - 60))}" r="${i % 3 ? 0.9 : 1.3}" fill="#fff"><animate attributeName="opacity" values="0.9;0.25;0.9" dur="${(2.4 + (i % 5) * 0.7).toFixed(1)}s" begin="${(i * 0.37).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('');
+    .map(([h, v], i) => `<circle cx="${f(x(h))}" cy="${f(TOP + 10 + v * (BOT - TOP - 60))}" r="${i % 3 ? 0.8 : 1.1}" fill="${star}"><animate attributeName="opacity" values="0.55;0.12;0.55" dur="${(2.4 + (i % 5) * 0.7).toFixed(1)}s" begin="${(i * 0.37).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('');
+  const ranked = hours.filter(Boolean).sort((a, b) => a - b);
+  const level = (c) => (c === max ? 4 : 1 + Math.min(2, Math.floor((ranked.indexOf(c) / ranked.length) * 3)));
   const height = (c) => (c ? 6 + (BOT - TOP - 74) * (c / max) ** 0.7 : 0);
   const bars = hours.map((c, h) => {
     const bh = height(c), bx = x(h) + slot * 0.22, bw = slot * 0.56;
     return `<g><title>${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00 · ${c} commit${c === 1 ? '' : 's'}</title>
       <rect x="${f(x(h))}" y="${TOP}" width="${f(slot)}" height="${BOT - TOP}" fill="transparent"/>
-      ${c ? `<rect class="bar" x="${f(bx)}" y="${f(BOT - 10 - bh)}" width="${f(bw)}" height="${f(bh)}" rx="2.5" fill="#fff" fill-opacity="${h === peak ? 1 : 0.78}" style="animation-delay:${(0.5 + h * 0.045).toFixed(3)}s"/>` : ''}</g>`;
+      ${c ? `<rect class="bar" x="${f(bx)}" y="${f(BOT - 10 - bh)}" width="${f(bw)}" height="${f(bh)}" rx="2.5" fill="${t.levels[level(c)]}" style="animation-delay:${(0.5 + h * 0.045).toFixed(3)}s"/>` : ''}</g>`;
   }).join('');
   const px = x(peak) + slot / 2, py = BOT - 10 - height(max);
   const icon = night
-    ? `<path d="M${f(px + 3)} ${f(py - 30)}a8 8 0 1 0 7 11a6.2 6.2 0 1 1 -7 -11z" fill="#fff4c2"/>`
-    : `<circle cx="${f(px)}" cy="${f(py - 24)}" r="6" fill="#ffd166"/>`;
+    ? `<path d="M${f(px + 2)} ${f(py - 27)}a6.5 6.5 0 1 0 5.5 9a5 5 0 1 1 -5.5 -9z" fill="${t.ink}" opacity="0.85"/>`
+    : `<circle cx="${f(px)}" cy="${f(py - 22)}" r="4.5" fill="none" stroke="${t.ink}" stroke-width="1.4" opacity="0.85"/>`;
+  const glow = `<rect x="${f(x(peak) + slot * 0.22 - 3)}" y="${f(py - 3)}" width="${f(slot * 0.56 + 6)}" height="${f(height(max) + 3)}" rx="5" fill="${t.levels[4]}" opacity="0.18"><animate attributeName="opacity" values="0.24;0.06;0.24" dur="2.4s" repeatCount="indefinite"/></rect>`;
   const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => `<text x="${f(x(h))}" y="${BOT + 18}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}" font-family="${MONO}" font-size="10.5" fill="${t.soft}">${String(h).padStart(2, '0')}</text>`).join('');
   const segs = shifts.map((s) => {
     const a = x(s.from) + 3, b = x(s.to) - 3, on = s === strong;
@@ -346,7 +350,6 @@ function daynight(t, hours) {
     </style>
     <defs>
       <linearGradient id="sky" x1="0" x2="1">${stops}</linearGradient>
-      <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0.18"/></linearGradient>
       <clipPath id="band"><rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" rx="${R}"/></clipPath>
     </defs>
     <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="14" fill="${t.bg}" stroke="${t.line}"/>
@@ -355,13 +358,13 @@ function daynight(t, hours) {
     ${stat(W - 28, 'hora pico', `${String(peak).padStart(2, '0')}:00`)}${stat(W - 128, strong.name, `${pct(strong.total)}%`)}${stat(W - 228, 'commits', n.toLocaleString('en-US'))}
     <g clip-path="url(#band)">
       <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" fill="url(#sky)"/>
-      <rect x="${X0}" y="${TOP}" width="${X1 - X0}" height="${BOT - TOP}" fill="url(#haze)"/>
-      ${stars}
-      <path d="M${X0} ${BOT - 10}H${X1}" stroke="#fff" stroke-opacity="0.35"/>
+            ${stars}
+      <path d="M${X0} ${BOT - 10}H${X1}" stroke="${t.line}"/>
+      <g class="late">${glow}</g>
       ${bars}
     </g>
     <rect x="${X0 + 0.5}" y="${TOP + 0.5}" width="${X1 - X0 - 1}" height="${BOT - TOP - 1}" rx="${R - 0.5}" fill="none" stroke="${t.line}"/>
-    <g class="late">${icon}<text x="${f(px)}" y="${f(py - (night ? 40 : 36))}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="#fff" stroke="rgba(0,0,0,0.35)" stroke-width="3" paint-order="stroke">${max} · ${String(peak).padStart(2, '0')}:00</text></g>
+    <g class="late">${icon}<text x="${f(px)}" y="${f(py - (night ? 40 : 36))}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.ink}">${max} · ${String(peak).padStart(2, '0')}:00</text></g>
     ${ticks}${segs}
   </svg>`;
 }
