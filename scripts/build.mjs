@@ -194,13 +194,14 @@ function dock(t) {
   });
   tiles.push({ x: linkX, name: 'LinkedIn', bg: '#0A66C2', stroke: 'rgba(0,0,0,0.08)', inner: glyph(ICONS.LinkedIn.path, '#ffffff', linkX) });
   const wx = linkX + T + G;
-  tiles.push({ x: wx, name: 'Portafolio', bg: t.core, stroke: 'rgba(0,0,0,0.08)', inner: `<text x="${wx + T / 2}" y="${TY + T / 2 + 6}" text-anchor="middle" font-family="${SANS}" font-size="17" font-weight="700" letter-spacing="-0.5" fill="${t.coreInk}">FN</text>` });
+  tiles.push({ x: wx, name: 'Portafolio', bg: 'url(#web)', stroke: 'rgba(0,0,0,0.08)', inner: `<svg x="${wx + 11}" y="${TY + 11}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>` });
   const g = t.glass, barW = W - 2 * M;
   const art = `
     <defs>
       <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="30"/></filter>
       <filter id="shadow" x="-5%" y="-30%" width="110%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity="${g.shadow}"/></filter>
       <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="${g.shadow * 1.4}"/></filter>
+      <linearGradient id="web" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34c759"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
       <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.tile[0]}"/><stop offset="1" stop-color="${t.tile[1]}"/></linearGradient>
       <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.rim}"/><stop offset="1" stop-color="#fff" stop-opacity="${g.rim * 0.25}"/></linearGradient>
       <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${g.sheen}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
