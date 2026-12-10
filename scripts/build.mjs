@@ -4,6 +4,40 @@ const USER = 'Fernixp';
 const OUT = new URL('../assets/', import.meta.url);
 const ICONS = JSON.parse(readFileSync(new URL('./icons.json', import.meta.url)));
 const STACK = ['Node.js', 'NestJS', 'Laravel', 'PHP', 'React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'PostgreSQL', 'Docker', 'Git'];
+const FORTUNES = [
+  'Primero que funcione, después que sea bonito, al final que sea rápido.',
+  'El mejor código es el que no tuviste que escribir.',
+  'Un buen nombre de variable ahorra un comentario.',
+  'Si duele, hazlo más seguido: deploys, tests y merges.',
+  'Los bugs no desaparecen solos; solo se esconden mejor.',
+  'Funciona en mi máquina no es un entregable.',
+  'Leer código ajeno es la mitad del oficio.',
+  'Un commit pequeño se revisa; uno gigante se aprueba con fe.',
+  'La deuda técnica también cobra intereses.',
+  'Antes de optimizar, mide.',
+  'El usuario no lee el manual; diseña para eso.',
+  'Automatiza lo que haces por tercera vez.',
+  'Un test que nunca falla no está probando nada.',
+  'El código se escribe una vez y se lee cien.',
+  'Si no está en producción, todavía no existe.',
+  'Simple no es fácil, pero siempre vale la pena.',
+  'Los logs de hoy son las respuestas de mañana.',
+  'Borrar código también es progreso.',
+  'Una buena pregunta ahorra horas de depuración.',
+  'Haz que el cambio fácil sea posible, y luego haz el cambio fácil.',
+  'Backups que no se prueban son solo esperanza.',
+  'El viernes en la tarde no se despliega.',
+  'Cada error 500 cuenta una historia.',
+  'Documenta el porqué; el qué ya lo dice el código.',
+  'Nombrar cosas sigue siendo lo más difícil.',
+  'Menos dependencias, menos sorpresas.',
+  'Cerrar un ticket no es lo mismo que resolver un problema.',
+  'La mejor arquitectura es la que el equipo entiende.',
+  'Cuando todo es prioridad, nada lo es.',
+  'Escucha al usuario, pero mira lo que hace.',
+  'Un café, un commit, repetir.',
+];
+const fortuneOfToday = () => FORTUNES[Math.floor(Date.now() / 86400000) % FORTUNES.length];
 export const LINKS = { linkedin: 'https://www.linkedin.com/in/fernando-nina-inc/', web: 'https://fernando-nina.netlify.app' };
 mkdirSync(OUT, { recursive: true });
 
@@ -40,6 +74,9 @@ function terminal(t, total) {
     { gap: true },
     { cmd: 'uptime' },
     { out: [['en producción desde 2023 · ', 'dim'], [`${total.toLocaleString('en-US')} contribuciones en el último año`, 'ink']] },
+    { gap: true },
+    { cmd: 'fortune' },
+    { out: [[fortuneOfToday(), 'dim']] },
   ];
   let y = Y0, time = 0.5, body = '', defs = '';
   lines.forEach((l, i) => {
@@ -133,6 +170,7 @@ function ring(t, days) {
     months += `<text x="${f(cx + (rOut + 16) * Math.cos(a))}" y="${f(cy + (rOut + 16) * Math.sin(a) + 4)}" text-anchor="middle" font-family="${MONO}" font-size="10.5" fill="${t.soft}">${MES[m]}</text>`;
   });
   const { current, longest } = streaks(days);
+  const record = process.env.FORCE_RECORD === '1' || (current > 1 && current >= longest);
   const perMonth = {};
   for (const d of days) perMonth[d.date.slice(0, 7)] = (perMonth[d.date.slice(0, 7)] || 0) + d.count;
   const [bestMonth, bestMonthTotal] = Object.entries(perMonth).sort((a, b) => b[1] - a[1])[0];
@@ -166,9 +204,11 @@ function ring(t, days) {
     <text x="28" y="35" font-family="${MONO}" font-size="12" fill="${t.dim}">ciclo · el último año en círculo</text>
     <g class="spin">${groups.map((g, w) => `<g class="w" style="animation-delay:${(w * 0.022).toFixed(3)}s">${g.join('')}</g>`).join('')}</g>
     <g class="late">${months}
-      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="${SANS}" font-size="46" font-weight="600" letter-spacing="-1.5" fill="${t.ink}">${current}</text>
+      ${record ? `<circle cx="${cx}" cy="${cy}" r="62" fill="${t.levels[4]}" opacity="0.14"><animate attributeName="r" values="56;72;56" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.22;0.06;0.22" dur="2.4s" repeatCount="indefinite"/></circle>
+      <circle cx="${cx}" cy="${cy}" r="${R0 - 8}" fill="none" stroke="${t.levels[4]}" stroke-width="1.5" stroke-dasharray="3 5" opacity="0.8"><animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="24s" repeatCount="indefinite"/></circle>` : ''}
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-family="${SANS}" font-size="46" font-weight="600" letter-spacing="-1.5" fill="${record ? t.levels[4] : t.ink}">${current}</text>
       <text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.dim}">días seguidos</text>
-      <text x="${cx}" y="${cy + 38}" text-anchor="middle" font-family="${MONO}" font-size="11" fill="${t.soft}">racha actual</text>
+      <text x="${cx}" y="${cy + 38}" text-anchor="middle" font-family="${MONO}" font-size="11" font-weight="${record ? 600 : 400}" fill="${record ? t.levels[4] : t.soft}">${record ? '★ nuevo récord' : 'racha actual'}</text>
       ${stat(118, 'racha más larga', `${longest} días`, 'sin cortar')}
       ${stat(196, 'mejor mes', `${MES[Number(bestMonth.slice(5)) - 1]} ${bestMonth.slice(0, 4)}`, `${bestMonthTotal} contribuciones`)}
       ${stat(274, 'constancia', `${steady}%`, 'de los días con código')}
